@@ -2,7 +2,7 @@
 
 > **재개 메모** (2026-12-23)
 > - 지금: 10개 기관 12개 게시판 감시 스크립트 완성, 기업마당 빼고 11곳 수집 확인, 테스트 4개 통과
-> - 다음: GitHub 저장소 만들기 → Secrets(SMTP_PASS, BIZINFO_KEY) 등록 → Actions 수동 실행으로 해외 서버 접속 확인
+> - 다음: (저장소 올림 github.com/WoojuLee24/gpu-watch, 비공개) Secrets(SMTP_PASS, BIZINFO_KEY) 등록 → Actions 수동 실행으로 해외 서버 접속 확인
 > - 막힘: 기업마당 인증키 신청 (사용자)
 
 GPU 지원 사업 공고를 매일 09:00(KST) 확인해서, 새 공고가 있으면 메일로 보낸다.
@@ -34,7 +34,7 @@ GitHub → Settings → Secrets and variables → Actions 에 두 개 등록.
 | 이름 | 값 |
 |---|---|
 | `SMTP_PASS` | Gmail 앱 비밀번호 16자리 (conf-watch 와 같은 것) |
-| `BIZINFO_KEY` | 기업마당 → 정책정보 개방 → API 신청으로 받은 인증키 |
+| `BIZINFO_KEY` | 기업마당 → 정책정보 개방(https://www.bizinfo.go.kr/apiList.do) → API 신청으로 받은 인증키 |
 
 ## 로컬 실행
 
