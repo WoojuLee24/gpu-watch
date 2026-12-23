@@ -51,6 +51,7 @@ def test_run_new_catalog_errors_and_report(monkeypatch):
     pages = {"A": [{"title": "GPU 지원 공고", "link": "l1", "start": None, "end": "2099-01-01", "posted": None, "closed": False},
                    {"title": "채용 공고", "link": "l2", "start": None, "end": None, "posted": None, "closed": False}], "B": []}
     monkeypatch.setattr(g, "fetch", lambda s: pages[s["name"]])
+    monkeypatch.setattr(g, "inspect", lambda item, src: None)
     cfg = {"keywords": ["re:(?<![a-z])gpu(?![a-z])"], "sources": [{"name": "A", "url": "u"}, {"name": "B", "url": "u"}]}
     seen, catalog = {}, {}
     new, errors, checked = g.run(cfg, seen, catalog)
@@ -59,3 +60,26 @@ def test_run_new_catalog_errors_and_report(monkeypatch):
     out = g.build_html(dt.datetime(2026, 12, 23, tzinfo=g.KST), catalog, set(new), errors, checked)
     assert "진행 중·예정 (1)" in out and 'class="newb">NEW' in out and "확인 실패" in out
     assert g.run(cfg, seen, catalog)[0] == []                # 두 번째엔 NEW 아님
+
+
+def test_extract_fields():
+    text = """ㅇ (신청기간) ’26.11.13.(금) ~ ’26.12.4.(금) 14:00 / 3주간
+o (지원기간 ’27. 1. ~ ’27. 12. ※ 구분별 상이
+단일노드 H100*8 536TF 15건 내외 VM
+ㅇ NIPA 고성능 컴퓨팅 지원 사업 등 정부 유사지원 사업에 중복 선정될
+경우 지원 대상에서 제외될 수 있음"""
+    info = g.extract(text)
+    assert info["접수 기간"] == ["ㅇ (신청기간) ’26.11.13.(금) ~ ’26.12.4.(금) 14:00 / 3주간"]
+    assert info["사용 기간"][0].startswith("o (지원기간 ’27. 1. ~ ’27. 12.")
+    assert any("H100*8" in l for l in info["GPU 종류·규모"])
+    assert info["중복 지원"] == ["ㅇ NIPA 고성능 컴퓨팅 지원 사업 등 정부 유사지원 사업에 중복 선정될 경우 지원 대상에서 제외될 수 있음"]
+    assert g.find_period(text) == ("2026-11-13", "2026-12-04")
+
+
+def test_attachments_href_and_onclick():
+    page = ('<a href="/mod/down.php?f=1"> [공고문] 모집 공고문.pdf</a>'
+            '<a href="javascript:void(0)" data-filename="공고문.hwp" onclick="D.fn.file.download(&#39;/api/attach/15?fileName=&#39; + x)">공고문.hwp</a>'
+            '<a href="/x.zip">신청서.zip</a>')
+    assert g.attachments(page, "https://s.kr/view") == [
+        ("[공고문] 모집 공고문.pdf", "https://s.kr/mod/down.php?f=1"),
+        ("공고문.hwp", "https://s.kr/api/attach/15?fileName=%EA%B3%B5%EA%B3%A0%EB%AC%B8.hwp")]

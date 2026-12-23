@@ -55,7 +55,7 @@ def matcher(keywords: list[str]):
 
 
 # ---------------------------------------------------------------- 날짜
-_Y = r"(20\d\d|'\d\d)\s*[.\-/년]\s*"
+_Y = r"(20\d\d|['’‘]\d\d)\s*[.\-/년]\s*"
 _MD = r"(\d{1,2})\s*[.\-/월]\s*(\d{1,2})"
 RANGE = re.compile(rf"{_Y}{_MD}[^~\n]{{0,25}}?~\s*(?:{_Y})?{_MD}")
 END_ONLY = re.compile(rf"마감일자\s*{_Y}{_MD}")
@@ -63,7 +63,8 @@ DAY = re.compile(r"(20\d\d)[.\-](\d\d)[.\-](\d\d)")
 
 
 def _iso(y, m, d) -> str | None:
-    y = int(y.lstrip("'")) + (2000 if len(y.lstrip("'")) == 2 else 0)
+    y = y.lstrip("'’‘")
+    y = int(y) + (2000 if len(y) == 2 else 0)
     try:
         return dt.date(y, int(m), int(d)).isoformat()
     except ValueError:
@@ -73,7 +74,7 @@ def _iso(y, m, d) -> str | None:
 def find_period(text: str) -> tuple[str | None, str | None]:
     """'접수기간 2026. 3. 16.(월) 10:00 ~ 3. 30.' → (시작, 마감). 접수/신청/모집 기간 근처를 먼저 본다."""
     text = re.sub("[∼～〜]", "~", text)  # 사이트마다 물결표가 다르다
-    m = re.search(r"(접수|신청|모집|공모)\s*기간", text)
+    m = re.search(r"(접수|신청|모집|공모|공고)\s*기간", text)
     for chunk in ([text[m.start():m.start() + 120]] if m else []) + [text]:
         r = RANGE.search(chunk)
         if r:
@@ -161,16 +162,121 @@ def clean(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
 
-def fill_period(item: dict, src: dict) -> None:
-    """목록에 기간이 없으면 상세 페이지에서 한 번만 찾는다 (결과는 matched.json 에 남아 다시 안 연다)."""
-    if item.get("end") or item.get("detail_checked") or item["link"] == src["url"]:
+# ---------------------------------------------------------------- 공고문 읽기 (진행 중·예정만)
+FILE_EXT = re.compile(r"\.(pdf|hwpx|hwp)\b", re.I)
+GPU_MODEL = re.compile(r"(?<![A-Za-z])(GB?[123]00|[HB][12]00|B300|A100|A6000|L40S?|RTX ?\w+|MI\d{3}X?|Gaudi ?\d?|RNGD|ATOM|NPU)(?![a-z])")
+HEADING = re.compile(r"^\d+\.\s*\S.{0,25}$")  # "6. 공고기간 및 제출방법" 같은 소제목
+BULLET = re.compile(r"^([ㅇo○●◦□■▪※\-\*·①-⑳]|\d+[.)]|[가-하][.)])\s*")  # 새 항목 시작
+FIELDS = {  # 항목 → (찾는 줄, 빼는 줄)
+    "접수 기간": (r"(접수|신청|모집|공모|공고)\s*(기간|마감|일정)", None),
+    "사용 기간": (r"(사용|이용|지원|활용|베타|협약|서비스|제공)\s*기간", r"(접수|신청|모집|공모|공고)\s*기간"),
+    "GPU 종류·규모": (GPU_MODEL.pattern + r"|지원\s*규모|\d+\s*(장|노드|서버)\s*(내외|이내|까지)|(최소|최대)\s*\d+\s*(장|노드|서버)|1\s*서버\s*=", None),
+    "중복 지원": (r"중복", r"중복\s*가능\)|중복할인"),
+}
+
+
+def attachments(page: str, page_url: str) -> list[tuple[str, str]]:
+    """상세 페이지 → [(파일 이름, 주소)] 공고문(pdf·hwp·hwpx)만. href 또는 onclick 안의 경로를 쓴다."""
+    out = []
+    for a in BeautifulSoup(page, "html.parser").find_all("a"):
+        name = clean(a.get("data-filename") or a.get_text(" "))
+        m = FILE_EXT.search(name)
+        if not m:
+            continue
+        name = name[:m.end()]
+        href = a.get("href") or ""
+        if not href or href.startswith(("javascript", "#")):
+            p = re.search(r"'(/[^']+)'", html.unescape(a.get("onclick") or ""))
+            if not p:
+                continue
+            href = p.group(1) + (requests.utils.quote(name) if p.group(1).endswith("=") else "")
+        url = urljoin(page_url, href)
+        if url not in [u for _, u in out]:
+            out.append((name, url))
+    return out[:4]
+
+
+def hwp_text(data: bytes) -> str:
+    """HWP 5 본문 문단 글자 (BodyText/Section*, PARA_TEXT=67 레코드)."""
+    import io, struct, zlib
+    import olefile
+    f = olefile.OleFileIO(io.BytesIO(data))
+    compressed = f.openstream("FileHeader").read()[36] & 1
+    out = []
+    for e in sorted((e for e in f.listdir() if e[0] == "BodyText"), key=lambda e: int(e[1][7:])):
+        b = f.openstream(e).read()
+        b = zlib.decompress(b, -15) if compressed else b
+        i = 0
+        while i + 4 <= len(b):
+            h = struct.unpack_from("<I", b, i)[0]
+            tag, size, i = h & 0x3FF, h >> 20, i + 4
+            if size == 0xFFF:
+                size, i = struct.unpack_from("<I", b, i)[0], i + 4
+            if tag == 67:
+                out.append(re.sub(r"[\x00-\x1f]", "", b[i:i + size].decode("utf-16le", "ignore")))
+            i += size
+    return "\n".join(out)
+
+
+def doc_text(data: bytes, name: str) -> str:
+    ext = FILE_EXT.search(name).group(1).lower()
+    if ext == "pdf":
+        import subprocess  # poppler-utils 의 pdftotext
+        return subprocess.run(["pdftotext", "-layout", "-", "-"], input=data, capture_output=True, timeout=60).stdout.decode("utf-8", "ignore")
+    if ext == "hwpx":
+        import io, zipfile
+        z = zipfile.ZipFile(io.BytesIO(data))
+        xml = "\n".join(z.read(n).decode("utf-8", "ignore") for n in sorted(z.namelist()) if re.match(r"Contents/section\d+\.xml", n))
+        return re.sub(r"<[^>]+>", "", re.sub(r"</hp:p>", "\n", xml))
+    return hwp_text(data)
+
+
+def extract(text: str, title: str = "") -> dict[str, list[str]]:
+    """공고문 글 → 항목별 해당 줄 (원문 그대로, 줄이 끊겼으면 다음 줄까지)."""
+    lines = [re.sub(r"\s+", " ", l).strip() for l in re.sub("[∼～〜]", "~", text).splitlines()]
+    lines = [l for l in lines if l and not (title and title[:15] in l)  # 페이지의 제목·목록 줄은 뺀다
+             and not re.search(r"목록으로|이전글|다음글|^\[접수마감\]", l)]
+    info = {}
+    for field, (want, skip) in FIELDS.items():
+        got = []
+        for i, l in enumerate(lines):
+            if (re.search(want, l) and not (skip and re.search(skip, l))
+                    and not HEADING.match(l) and (field == "중복 지원" or re.search(r"\d", l))):  # 기간·GPU 는 숫자 있는 줄만
+                nxt = lines[i + 1] if i + 1 < len(lines) else ""
+                if nxt and len(l) < 120 and not re.search(r"[다음함\)\.]$", l) and not BULLET.match(nxt):  # 끊긴 문장만 잇는다
+                    l += " " + nxt
+                l = l[:160]
+                if l not in got:
+                    got.append(l)
+        got.sort(key=lambda l: not RANGE.search(l))  # 날짜 범위 있는 줄 먼저
+        info[field] = got[:3]
+    return info
+
+
+def inspect(item: dict, src: dict) -> None:
+    """상세 페이지 + 첨부 공고문을 한 번 읽어 item['info'], item['files'] 를 채우고, 기간을 모르면 채운다.
+    shortcut: 공고문이 나중에 바뀌어도 다시 안 읽는다. 정정 공고가 잦으면 inspected 날짜로 재확인."""
+    if item.get("inspected") or item["link"] == src["url"]:
         return
-    item["detail_checked"] = True
+    item["inspected"] = dt.date.today().isoformat()
+    texts, item["files"] = [], []
     try:
-        text = clean(BeautifulSoup(get(item["link"], src).text, "html.parser").get_text(" "))
-        item["start"], item["end"] = find_period(text)
-    except Exception as e:  # 상세가 안 열려도 목록 정보로 표시
+        page = get(item["link"], src).text
+        texts.append(BeautifulSoup(page, "html.parser").get_text("\n"))  # 줄 단위 유지 (extract 가 줄로 찾는다)
+        for name, url in attachments(page, item["link"]):
+            item["files"].append([name, url])
+            try:
+                r = get(url, src)
+                if len(r.content) < 30_000_000:
+                    texts.append(doc_text(r.content, name))
+            except Exception as e:  # 파일 하나 실패해도 나머지로
+                print(f"  첨부 실패 {name}: {e}", file=sys.stderr)
+    except Exception as e:
         print(f"  상세 실패 {item['link']}: {e}", file=sys.stderr)
+    text = "\n".join(texts)
+    item["info"] = extract(text, item["title"])
+    if not item.get("end"):
+        item["start"], item["end"] = find_period(text)
 
 
 # ---------------------------------------------------------------- 상태
@@ -192,6 +298,7 @@ def status(item: dict, today: dt.date) -> str:
 def run(cfg: dict, seen: dict, catalog: dict) -> tuple[list[str], list[str], list[tuple[str, int]]]:
     """seen·catalog 를 갱신하고 → (새 공고 key, 실패 메시지, 사이트별 공고 수)"""
     match = matcher(cfg["keywords"])
+    today = dt.datetime.now(KST).date()
     new, errors, checked = [], [], []
     for src in cfg["sources"]:
         name = src["name"]
@@ -210,7 +317,8 @@ def run(cfg: dict, seen: dict, catalog: dict) -> tuple[list[str], list[str], lis
             k = f"{name}|{it['title']}"
             prev = catalog.get(k, {})
             item = {**prev, **{k: v for k, v in it.items() if v or k not in prev}, "source": name, "keywords": kws}
-            fill_period(item, src)
+            if status(item, today) != "종료":
+                inspect(item, src)
             catalog[k] = item
             if it["title"] not in old:
                 new.append(k)
@@ -259,6 +367,33 @@ def table(items: list[dict], new: set[str], today: dt.date) -> str:
             + "".join(rows) + "</table>")
 
 
+def models(item: dict) -> str:
+    """공고문에 나온 GPU 기종 → 'B300, H100'"""
+    found = GPU_MODEL.findall(" ".join(sum((item.get("info") or {}).values(), [])))
+    return ", ".join(dict.fromkeys(m.upper().replace(" ", "") for m in found))
+
+
+def details(items: list[dict], new: set[str]) -> str:
+    """진행 중·예정 공고마다 접수·사용 기간, GPU, 중복 지원 (공고문 원문 발췌)."""
+    out = []
+    for it in items:
+        info, files = it.get("info") or {}, it.get("files") or []
+        badge = '<span class="newb">NEW</span> ' if key(it) in new else ""
+        head = {"접수 기간": f"<b>{it.get('start') or '?'} ~ {it['end']}</b>" if it.get("end") else "",
+                "GPU 종류·규모": f"<b>{esc(models(it))}</b>" if models(it) else ""}
+        rows = "".join(
+            f'<tr><th style="width:110px">{f}</th><td>{head.get(f, "")}'
+            + ("<br>" if head.get(f) and info.get(f) else "")
+            + ("<br>".join(f'<span class="muted">{esc(l)}</span>' for l in info.get(f, []))
+               or ('' if head.get(f) else '<span class="muted">공고문에서 못 찾음 — 첨부 확인</span>'))
+            + "</td></tr>" for f in FIELDS)
+        fl = " · ".join(f'<a href="{esc(u)}">{esc(n)}</a>' for n, u in files) or '<span class="muted">첨부 없음</span>'
+        out.append(f'<h3 style="font-size:14px;margin:16px 0 4px">{badge}<a href="{esc(it["link"])}">{esc(it["title"])}</a>'
+                   f' <span class="muted">{esc(it["source"])}</span></h3><table>{rows}'
+                   f'<tr><th>첨부</th><td class="muted">{fl}</td></tr></table>')
+    return "".join(out)
+
+
 def split(catalog: dict, today: dt.date, closed_max: int = 20) -> tuple[list[dict], list[dict]]:
     """→ (진행 중·예정·기간 미확인: 마감 임박순, 종료: 최근순 closed_max 건)"""
     items = list(catalog.values())
@@ -277,6 +412,10 @@ def build_html(now: dt.datetime, catalog: dict, new: set[str], errors: list[str]
          f"진행 중·예정 {len(live)}건 · 확인한 사이트 {len(checked)}곳</div>"]
     p.append(f"<h2>🟢 진행 중·예정 ({len(live)})</h2>")
     p.append(table(live, new, today) if live else '<p class="muted">진행 중인 공고 없음</p>')
+    if live:
+        p.append("<h2>📋 진행 중·예정 공고 내용</h2>"
+                 '<p class="muted">상세 페이지와 첨부 공고문(pdf·hwp·hwpx)에서 해당 줄을 그대로 옮김. 굵은 글씨는 자동 정리 값.</p>')
+        p.append(details(live, new))
     p.append(f"<h2>⚪ 종료 (최근 {len(done)})</h2>")
     p.append(table(done, new, today) if done else '<p class="muted">없음</p>')
     p.append('<p class="muted">접수 기간은 목록·공고문에서 자동 추출한 값이라 틀릴 수 있음 — 신청 전 공고문 확인. '
@@ -295,6 +434,10 @@ def build_text(now: dt.datetime, catalog: dict, new: set[str], errors: list[str]
     line = lambda x: (f"- {'[NEW] ' if key(x) in new else ''}[{status(x, today)}] "
                       f"{x['title']} ({x['source']}, ~{x.get('end') or '?'})\n  {x['link']}")
     t = [f"새 공고 {len(new)}건", f"\n진행 중·예정 ({len(live)})"] + [line(x) for x in live]
+    for x in live:
+        t.append(f"\n■ {x['title']}")
+        for f in FIELDS:
+            t += [f"  [{f}] {l}" for l in (x.get("info") or {}).get(f, [])] or [f"  [{f}] 공고문에서 못 찾음"]
     t += [f"\n종료 (최근 {len(done)})"] + [line(x) for x in done]
     t += [f"\n확인한 사이트 {len(checked)}곳: " + ", ".join(f"{n} {c}건" for n, c in checked)]
     t += ["\n확인 실패: " + "; ".join(errors)] if errors else []
