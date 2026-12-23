@@ -1,8 +1,7 @@
 name: daily
 
 on:
-  schedule:
-    - cron: "0 0 * * *"        # 매일 00:00 UTC = 09:00 KST
+  # 매일 실행은 연구실 PC cron (AICA 가 해외 IP 를 막음). 여기는 수동 실행만
   workflow_dispatch:
 
 permissions:

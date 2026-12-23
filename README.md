@@ -1,12 +1,13 @@
 # gpu-watch
 
 > **재개 메모** (2026-12-23)
-> - 지금: 10개 기관 12개 게시판 감시 스크립트 완성, 기업마당 빼고 11곳 수집 확인, 테스트 4개 통과
-> - 다음: Actions 실행 확인 (SMTP_PASS 등록 완료, 기업마당은 주석 처리)
-> - 막힘: GitHub 결제 문제로 비공개 저장소 Actions 안 돎 (공개 전환 여부 사용자 결정)
+> - 지금: 11곳 감시, PC cron 매일 09:00 실행 중 (첫 메일 18건 발송), 저장소 공개
+> - 다음: 내일 09:00 logs/daily.log 확인. 기업마당 인증키 받으면 config 주석 풀기
+> - 막힘: 없음
 
 GPU 지원 사업 공고를 매일 09:00(KST) 확인해서, 새 공고가 있으면 메일로 보낸다.
-GitHub Actions 에서 돌아서 PC·Claude 가 꺼져 있어도 된다.
+연구실 PC 의 cron 으로 돈다 (`run_daily.sh`, 매일 09:00). Claude 는 꺼져 있어도 되고 PC 만 켜져 있으면 된다.
+GitHub Actions 는 AICA 가 해외 IP 를 막아서(403) 수동 실행만 남겼다.
 
 ## 감시 사이트 (`config.yaml` 의 `sources`)
 
@@ -29,7 +30,7 @@ GitHub Actions 에서 돌아서 PC·Claude 가 꺼져 있어도 된다.
 
 ## 설정
 
-GitHub → Settings → Secrets and variables → Actions 에 두 개 등록.
+저장소 폴더의 `.env` (git 에 안 올림, 권한 600) 에 넣는다. Actions 수동 실행용으로 GitHub Secrets 에도 같은 이름으로 등록.
 
 | 이름 | 값 |
 |---|---|
