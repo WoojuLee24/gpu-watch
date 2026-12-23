@@ -1,0 +1,112 @@
+# gpu-watch 설정 파일 — 이 파일만 고치면 검색어/사이트/메일 대상이 바뀐다.
+
+# ---------------------------------------------------------------
+# 1. 검색어 (공고 제목에 하나라도 있으면 알림)
+#   - 일반 단어: 띄어쓰기·대소문자 무시 ("컴퓨팅자원" = "컴퓨팅 자원")
+#   - "re:" 로 시작: 정규식, 대소문자 무시. GPU 는 "GP USA" 같은 오탐을 막으려고 정규식
+# ---------------------------------------------------------------
+keywords:
+  - "re:(?<![a-z])gpu(?![a-z])"
+  - "re:(?<![a-z])npu(?![a-z])"
+  - "re:(?<![a-z])hpc(?![a-z])"
+  - 컴퓨팅자원
+  - AI컴퓨팅
+  - 고성능컴퓨팅
+  - 슈퍼컴
+  - AI데이터센터
+
+# ---------------------------------------------------------------
+# 2. 감시 사이트 (공고 게시판)
+#   kind: html → item(공고 한 건 CSS 선택자), title(제목 선택자, 없으면 item 글자),
+#                link(상세 주소. {id} 는 item HTML 에서 id_re 로 뽑은 값. 없으면 item 의 href)
+#   kind: json → list_key(목록), title_key, link({키이름} 치환) 또는 link_key
+#   값 안의 ${ENV} 는 환경변수로 바뀐다.
+# ---------------------------------------------------------------
+sources:
+  - name: 국가 AI컴퓨팅자원 지원포털
+    kind: json
+    url: https://aiinfrahub.kr/api/projects?listSize=50&idx=0
+    ca_extra: certs/globalsign-alphassl-2025.pem   # 사이트가 중간 인증서를 안 보내서 직접 넣는다
+    list_key: projectDataList
+    title_key: title
+    link: https://aiinfrahub.kr/project/{id}
+
+  - name: 기업마당
+    kind: json
+    url: https://www.bizinfo.go.kr/uss/rss/bizinfoApi.do
+    params: {crtfcKey: "${BIZINFO_KEY}", dataType: json, searchCnt: 500}
+    list_key: jsonArray
+    title_key: pblancNm
+    link_key: pblancUrl
+
+  - name: 정보통신산업진흥원(NIPA) 사업공고
+    kind: html
+    url: https://www.nipa.kr/home/2-2
+    item: td.tl a[href^="/home/2-2/"]
+
+  - name: KISTI 국가슈퍼컴퓨팅센터 공지
+    kind: html
+    url: https://www.ksc.re.kr/notice/gjsh/gjsh/include/list?page=1
+    item: tr.gjsh
+    title: td.text-left
+    id_re: 'data-key="(\d+)"'
+    link: https://www.ksc.re.kr/notice/gjsh/gjsh/view?gjshkey={id}
+
+  - name: 인공지능산업융합사업단(AICA) 사업공고
+    kind: html
+    url: https://www.aica-gj.kr/sub.php?PID=0201
+    item: a[href*="action=Read"]
+
+  - name: 인공지능산업융합사업단(AICA) 공지사항
+    kind: html
+    url: https://www.aica-gj.kr/sub.php?PID=0202
+    item: a[href*="action=Read"]
+
+  - name: 국가과학기술연구회(NST) 사업공고
+    kind: html
+    url: https://www.nst.re.kr/www/selectBbsNttList.do?bbsNo=14&key=55
+    item: a[href*="selectBbsNttView"]
+
+  - name: 국가과학기술연구회(NST) 공지사항
+    kind: html
+    url: https://www.nst.re.kr/www/selectBbsNttList.do?bbsNo=1&key=54
+    item: a[href*="selectBbsNttView"]
+
+  - name: 한국정보통신진흥협회(KAIT) 알림마당
+    kind: html
+    url: https://www.kait.or.kr/user/MainBoardList.do?cateSeq=13&bId=101
+    item: td.align_left a[onclick^="goDetail"]
+    link: https://www.kait.or.kr/user/MainBoardList.do?cateSeq=13&bId=101   # 상세 주소는 POST 라 목록으로
+
+  - name: 과학기술정보통신부 사업공고
+    kind: html
+    url: https://www.msit.go.kr/bbs/list.do?sCode=user&mPid=121&mId=311&bbsSeqNo=100
+    item: a[href*="bbs/view.do"]
+    title: p.title
+
+  - name: 범부처 R&D 통합시스템(IRIS) 사업공고
+    kind: json
+    method: POST
+    url: https://www.iris.go.kr/contents/retrieveBsnsAncmBtinSituList.do
+    params: {pageIndex: 1, pageUnit: 100}
+    list_key: listBsnsAncmBtinSitu
+    title_key: ancmTl
+    link: https://www.iris.go.kr/contents/retrieveBsnsAncmView.do?ancmId={ancmId}&ancmPrg=ancmIng
+
+  - name: K-Startup 모집중 공고
+    kind: html
+    url: https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do
+    item: a[href^="javascript:go_view("]
+    title: p.tit
+    id_re: 'go_view\((\d+)\)'
+    link: https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn={id}
+
+# ---------------------------------------------------------------
+# 3. 메일 (비밀번호는 환경변수 SMTP_PASS 로만)
+# ---------------------------------------------------------------
+mail:
+  to: dnwn24@etri.re.kr, dnwn24.etri@gmail.com
+  smtp_host: smtp.gmail.com
+  smtp_port: 587
+  smtp_user: dnwn24.etri@gmail.com
+  subject_prefix: "[gpu-watch]"

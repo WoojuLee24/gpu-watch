@@ -1,0 +1,36 @@
+name: daily
+
+on:
+  schedule:
+    - cron: "0 0 * * *"        # 매일 00:00 UTC = 09:00 KST
+  workflow_dispatch:
+
+permissions:
+  contents: write              # state/seen.json 커밋
+
+concurrency:
+  group: gpu-watch
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt
+      - run: pytest -q tests
+      - name: Collect and mail
+        env:
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          BIZINFO_KEY: ${{ secrets.BIZINFO_KEY }}
+        run: python gpuwatch.py
+      - name: Commit state
+        run: |
+          git config user.name "gpu-watch bot"
+          git config user.email "gpu-watch@users.noreply.github.com"
+          git add state
+          git diff --cached --quiet || git commit -m "daily: $(date -u +%F)"
+          git push
