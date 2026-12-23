@@ -40,7 +40,7 @@ GitHub → Settings → Secrets and variables → Actions 에 두 개 등록.
 
 ```bash
 pip install -r requirements.txt
-pytest -q tests
+python -m pytest -q tests
 python gpuwatch.py --dry-run     # 메일·상태 갱신 없이 결과만 출력
 SMTP_PASS=... BIZINFO_KEY=... python gpuwatch.py
 ```

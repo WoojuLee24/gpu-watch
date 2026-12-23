@@ -21,7 +21,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: pip install -r requirements.txt
-      - run: pytest -q tests
+      - run: python -m pytest -q tests   # python -m: 저장소 루트를 import 경로에 넣는다
       - name: Collect and mail
         env:
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
