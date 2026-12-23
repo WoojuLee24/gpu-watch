@@ -99,3 +99,15 @@ def test_inspect_rereads_weekly(monkeypatch):
     it["inspected"] = (today - dt.timedelta(days=g.REINSPECT_DAYS)).isoformat()
     g.inspect(it, {"url": "https://s.kr/list"})
     assert calls == ["https://s.kr/v"] and it["inspected"] == today.isoformat()   # 하루 지나면 다시 읽음
+
+
+def test_notice_split():
+    assert g.is_notice("[KAIT] 2026년 고성능컴퓨팅 지원사업 성과공유회 안내")
+    assert g.is_notice("국가슈퍼컴퓨터 6호기 「한강(Hangang)」 정식 서비스 개시 안내")
+    assert not g.is_notice("[안내] 2026년 GPU 활용 지원 사업 사용자 모집 공고")    # 모집 단어 있으면 공고
+    assert not g.is_notice("「첨단 GPU 활용 지원 사업」베타서비스 참여자 모집")
+    today = dt.date(2026, 12, 23)
+    cat = {"a": {"title": "GPU 모집 공고", "source": "s", "end": "2027-01-01"},
+           "b": {"title": "GPU 성과공유회 안내", "source": "s", "posted": "2026-12-14"}}
+    live, notices, done = g.split(cat, today)
+    assert [x["title"] for x in live] == ["GPU 모집 공고"] and [x["title"] for x in notices] == ["GPU 성과공유회 안내"]

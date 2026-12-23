@@ -334,7 +334,7 @@ def run(cfg: dict, seen: dict, catalog: dict) -> tuple[list[str], list[str], lis
             k = f"{name}|{it['title']}"
             prev = catalog.get(k, {})
             item = {**prev, **{k: v for k, v in it.items() if v or k not in prev}, "source": name, "keywords": kws}
-            if status(item, today) != "종료":
+            if status(item, today) != "종료" and not is_notice(item["title"]):  # 안내 글은 공고문 안 읽음
                 inspect(item, src)
             catalog[k] = item
             if it["title"] not in old:
@@ -410,19 +410,24 @@ def details(items: list[dict], new: set[str]) -> str:
     return "".join(out)
 
 
-def split(catalog: dict, today: dt.date, closed_max: int = 20) -> tuple[list[dict], list[dict]]:
-    """→ (진행 중·예정·기간 미확인: 마감 임박순, 종료: 최근순 closed_max 건)"""
+def is_notice(title: str) -> bool:
+    """모집 공고가 아닌 안내 글 (행사·결과·서비스 개시 등)."""
+    return not re.search(r"모집|공고|공모|신청", title) and bool(re.search(r"안내|결과|설명회|공유회|정비|개최|개시", title))
+
+
+def split(catalog: dict, today: dt.date, closed_max: int = 20) -> tuple[list[dict], list[dict], list[dict]]:
+    """→ (진행 중·예정 모집 공고: 마감 임박순, 아직 안 끝난 안내 글, 종료: 최근순 closed_max 건)"""
     items = list(catalog.values())
-    live = [x for x in items if status(x, today) != "종료"]
-    done = [x for x in items if status(x, today) == "종료"]
-    live.sort(key=lambda x: (x.get("end") or "9999", x["title"]))
-    done.sort(key=lambda x: x.get("end") or x.get("posted") or "", reverse=True)
-    return live, done[:closed_max]
+    open_ = [x for x in items if status(x, today) != "종료"]
+    live = sorted((x for x in open_ if not is_notice(x["title"])), key=lambda x: (x.get("end") or "9999", x["title"]))
+    notices = [x for x in open_ if is_notice(x["title"])]
+    done = sorted((x for x in items if status(x, today) == "종료"), key=lambda x: x.get("end") or x.get("posted") or "", reverse=True)
+    return live, notices, done[:closed_max]
 
 
 def build_html(now: dt.datetime, catalog: dict, new: set[str], errors: list[str], checked: list[tuple[str, int]]) -> str:
     today = now.astimezone(KST).date()
-    live, done = split(catalog, today)
+    live, notices, done = split(catalog, today)
     p = [f"<h1>GPU 지원 사업 공고</h1>"
          f'<div class="muted">{now.astimezone(KST):%Y-%m-%d %H:%M} KST · 새 공고 {len(new)}건 · '
          f"진행 중·예정 {len(live)}건 · 확인한 사이트 {len(checked)}곳</div>"]
@@ -434,6 +439,10 @@ def build_html(now: dt.datetime, catalog: dict, new: set[str], errors: list[str]
         p.append(details(live, new))
     p.append(f"<h2>⚪ 종료 (최근 {len(done)})</h2>")
     p.append(table(done, new, today) if done else '<p class="muted">없음</p>')
+    if notices:
+        p.append(f"<h2>📎 참고: 안내 글 ({len(notices)})</h2><ul>" + "".join(
+            f'<li>{"<span class=newb>NEW</span> " if key(x) in new else ""}<a href="{esc(x["link"])}">{esc(x["title"])}</a>'
+            f' <span class="muted">{esc(x["source"])} · {x.get("posted") or ""}</span></li>' for x in notices) + "</ul>")
     p.append('<p class="muted">접수 기간은 목록·공고문에서 자동 추출한 값이라 틀릴 수 있음 — 신청 전 공고문 확인. '
              "기간을 못 찾은 공고는 '기간 미확인', 게시 90일이 지나면 종료로 봄.</p>")
     p.append("<h2>🔎 확인한 사이트</h2><p class=\"muted\">"
@@ -446,7 +455,7 @@ def build_html(now: dt.datetime, catalog: dict, new: set[str], errors: list[str]
 
 def build_text(now: dt.datetime, catalog: dict, new: set[str], errors: list[str], checked: list[tuple[str, int]]) -> str:
     today = now.astimezone(KST).date()
-    live, done = split(catalog, today)
+    live, notices, done = split(catalog, today)
     line = lambda x: (f"- {'[NEW] ' if key(x) in new else ''}[{status(x, today)}] "
                       f"{x['title']} ({x['source']}, ~{x.get('end') or '?'})\n  {x['link']}")
     t = [f"새 공고 {len(new)}건", f"\n진행 중·예정 ({len(live)})"] + [line(x) for x in live]
@@ -455,6 +464,7 @@ def build_text(now: dt.datetime, catalog: dict, new: set[str], errors: list[str]
         for f in FIELDS:
             t += [f"  [{f}] {l}" for l in (x.get("info") or {}).get(f, [])] or [f"  [{f}] " + ("공고문에 언급 없음" if x.get("docs_read") else "공고문을 못 읽음 — 첨부 확인")]
     t += [f"\n종료 (최근 {len(done)})"] + [line(x) for x in done]
+    t += ([f"\n참고: 안내 글 ({len(notices)})"] + [f"- {x['title']} ({x['source']})\n  {x['link']}" for x in notices]) if notices else []
     t += [f"\n확인한 사이트 {len(checked)}곳: " + ", ".join(f"{n} {c}건" for n, c in checked)]
     t += ["\n확인 실패: " + "; ".join(errors)] if errors else []
     return "\n".join(t)
