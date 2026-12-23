@@ -3,4 +3,4 @@
 cd "$(dirname "$0")" || exit 1
 set -a; . ./.env; set +a
 .venv/bin/python gpuwatch.py || exit 1
-git add state && { git diff --cached --quiet || git commit -qm "daily: $(date +%F)"; } && git push -q
+git add state docs && { git diff --cached --quiet || git commit -qm "daily: $(date +%F)"; } && git push -q

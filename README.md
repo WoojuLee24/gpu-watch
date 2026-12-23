@@ -25,7 +25,7 @@ GitHub Actions 는 AICA 가 해외 IP 를 막아서(403) 수동 실행만 남겼
 | K-Startup | 모집중 공고 |
 
 - 검색어: `GPU`, `NPU`, `HPC`, `컴퓨팅 자원`, `AI컴퓨팅`, `고성능 컴퓨팅`, `슈퍼컴`, `AI 데이터센터` (제목 기준, 띄어쓰기 무시)
-- 메일은 새 공고가 있거나, 확인 실패한 사이트가 있을 때만 보낸다. 공고 0건도 실패로 본다 (게시판 구조가 바뀐 것).
+- 메일은 새 공고가 있거나, 확인 실패한 사이트가 있을 때만 보낸다. 본문은 conf-watch 형식 표: 진행 중·예정 / 종료(최근 20), 새 공고는 NEW 표시와 노란 줄. 공고 0건도 실패로 본다 (게시판 구조가 바뀐 것).
 - aiinfrahub.kr 은 중간 인증서를 안 보내서 `certs/globalsign-alphassl-2025.pem` 을 함께 쓴다 (2029-06 만료).
 
 ## 설정
@@ -42,6 +42,6 @@ GitHub Actions 는 AICA 가 해외 IP 를 막아서(403) 수동 실행만 남겼
 ```bash
 pip install -r requirements.txt
 python -m pytest -q tests
-python gpuwatch.py --dry-run     # 메일·상태 갱신 없이 결과만 출력
+python gpuwatch.py --dry-run     # 메일·상태 갱신 없이 docs/report.html 만 만든다
 SMTP_PASS=... BIZINFO_KEY=... python gpuwatch.py
 ```

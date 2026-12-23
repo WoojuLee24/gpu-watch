@@ -19,7 +19,8 @@ keywords:
 # 2. 감시 사이트 (공고 게시판)
 #   kind: html → item(공고 한 건 CSS 선택자), title(제목 선택자, 없으면 item 글자),
 #                link(상세 주소. {id} 는 item HTML 에서 id_re 로 뽑은 값. 없으면 item 의 href)
-#   kind: json → list_key(목록), title_key, link({키이름} 치환) 또는 link_key
+#   kind: json → list_key(목록), title_key, link({키이름} 치환) 또는 link_key, start_key/end_key/posted_key(날짜)
+#   html 은 공고 줄에서 기간을 찾고, 없으면 상세 페이지에서 '접수기간'을 한 번 찾는다
 #   값 안의 ${ENV} 는 환경변수로 바뀐다.
 # ---------------------------------------------------------------
 sources:
@@ -29,6 +30,9 @@ sources:
     ca_extra: certs/globalsign-alphassl-2025.pem   # 사이트가 중간 인증서를 안 보내서 직접 넣는다
     list_key: projectDataList
     title_key: title
+    start_key: startDate
+    end_key: endDate
+    posted_key: postDate
     link: https://aiinfrahub.kr/project/{id}
 
   # 기업마당: 지역 사업(부산·울산 등)만 추가로 잡힘. 인증키(BIZINFO_KEY) 받으면 아래 주석을 푼다
@@ -92,6 +96,9 @@ sources:
     params: {pageIndex: 1, pageUnit: 100}
     list_key: listBsnsAncmBtinSitu
     title_key: ancmTl
+    start_key: rcveStrDe
+    end_key: rcveEndDe
+    posted_key: ancmDe
     link: https://www.iris.go.kr/contents/retrieveBsnsAncmView.do?ancmId={ancmId}&ancmPrg=ancmIng
 
   - name: K-Startup 모집중 공고

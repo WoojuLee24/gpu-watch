@@ -1,3 +1,5 @@
+import datetime as dt
+
 import gpuwatch as g
 
 
@@ -9,22 +11,51 @@ def test_matcher():
     assert m("국가슈퍼컴퓨터 6호기") == ["슈퍼컴"]
 
 
+def test_find_period():
+    assert g.find_period("접수기간 : '26. 4. 1.(수) ~ '26. 11. 30.(월)") == ("2026-04-01", "2026-11-30")
+    assert g.find_period("게시 2026-01-02 … 신청기간 : 2027-01-04 10:00 ~ 2027-01-18 16:00") == ("2027-01-04", "2027-01-18")
+    assert g.find_period("2026. 3. 16.(월) ~ 3. 30.(월) 12:00") == ("2026-03-16", "2026-03-30")   # 마감 연도 생략
+    assert g.find_period("접수기간 : 2026. 8. 19.(금) ∼ 2026. 11. 30.(월)") == ("2026-08-19", "2026-11-30")
+    assert g.find_period("마감일자 2027-01-13") == (None, "2027-01-13")
+    assert g.find_period("등록일 2026-12-11") == (None, None)
+
+
+def test_status():
+    today = dt.date(2026, 12, 23)
+    s = lambda **kw: g.status({"title": "GPU 모집", **kw}, today)
+    assert s(start="2026-12-01", end="2026-12-31") == "진행 중"
+    assert s(start="2027-01-04", end="2027-01-18") == "예정"
+    assert s(end="2026-12-22") == "종료"
+    assert g.status({"title": "[접수마감] GPU 모집"}, today) == "종료"
+    assert s(posted="2026-12-01") == "기간 미확인"
+    assert s(posted="2026-01-01") == "종료"                 # 기간 모르고 90일 지남
+
+
+def test_parse_html_row_dates():
+    src = {"url": "https://x.kr/list", "item": "td.t a"}
+    html = ('<table><tr><td class="t"><a href="/v/1">GPU 모집</a> 신청기간 : 2027-01-04 10:00 ~ 2027-01-18 16:00</td>'
+            '<td>2026-12-17</td></tr></table>')
+    [it] = g.parse_html(html, src)
+    assert (it["link"], it["start"], it["end"], it["posted"]) == ("https://x.kr/v/1", "2027-01-04", "2027-01-18", "2026-12-17")
+
+
 def test_parse_html_template_link():
     src = {"url": "https://x.kr/list", "item": "tr.gjsh", "title": "td.t", "id_re": r'data-key="(\d+)"',
            "link": "https://x.kr/view?k={id}"}
-    html = '<table><tr class="gjsh" data-key="7"><td class="t"> 6호기 &#44277;&#44256; </td></tr></table>'
-    assert g.parse_html(html, src) == [{"title": "6호기 공고", "link": "https://x.kr/view?k=7"}]
+    html = '<table><tr class="gjsh" data-key="7"><td class="t"> 6호기 &#44277;&#44256; </td><td>2026-12-11</td></tr></table>'
+    [it] = g.parse_html(html, src)
+    assert (it["title"], it["link"], it["posted"]) == ("6호기 공고", "https://x.kr/view?k=7", "2026-12-11")
 
 
-def test_run_new_seen_and_errors(monkeypatch):
-    pages = {"A": [{"title": "GPU 지원 공고", "link": "l1"}, {"title": "채용 공고", "link": "l2"}], "B": []}
+def test_run_new_catalog_errors_and_report(monkeypatch):
+    pages = {"A": [{"title": "GPU 지원 공고", "link": "l1", "start": None, "end": "2099-01-01", "posted": None, "closed": False},
+                   {"title": "채용 공고", "link": "l2", "start": None, "end": None, "posted": None, "closed": False}], "B": []}
     monkeypatch.setattr(g, "fetch", lambda s: pages[s["name"]])
-    cfg = {"keywords": ["re:(?<![a-z])gpu(?![a-z])"], "sources": [{"name": "A"}, {"name": "B"}]}
-    new, errors, seen, checked = g.run(cfg, {})
-    assert checked == [("A", 2)]
-    assert [n["title"] for n in new] == ["GPU 지원 공고"]
+    cfg = {"keywords": ["re:(?<![a-z])gpu(?![a-z])"], "sources": [{"name": "A", "url": "u"}, {"name": "B", "url": "u"}]}
+    seen, catalog = {}, {}
+    new, errors, checked = g.run(cfg, seen, catalog)
+    assert new == ["A|GPU 지원 공고"] and list(catalog) == new and checked == [("A", 2)]
     assert len(errors) == 1 and errors[0].startswith("B:")   # 0건은 실패로 알림
-    new2, *_ = g.run(cfg, seen)
-    txt, _ = g.render(new, errors, checked)
-    assert "확인한 사이트 1곳" in txt and "- A: 2건" in txt
-    assert new2 == []                                         # 두 번째엔 안 보냄
+    out = g.build_html(dt.datetime(2026, 12, 23, tzinfo=g.KST), catalog, set(new), errors, checked)
+    assert "진행 중·예정 (1)" in out and 'class="newb">NEW' in out and "확인 실패" in out
+    assert g.run(cfg, seen, catalog)[0] == []                # 두 번째엔 NEW 아님
