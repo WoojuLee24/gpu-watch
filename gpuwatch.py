@@ -42,7 +42,8 @@ def matcher(keywords: list[str]):
     for k in keywords:
         if k.startswith("re:"):
             rx = re.compile(k[3:], re.I)
-            rules.append((k[3:], lambda t, rx=rx: bool(rx.search(t))))
+            label = re.sub(r"\(\?<?[=!][^)]*\)", "", k[3:]).upper()  # 메일엔 (?<!..) 빼고 "GPU" 로
+            rules.append((label, lambda t, rx=rx: bool(rx.search(t))))
         else:
             n = re.sub(r"\s+", "", k).lower()
             rules.append((k, lambda t, n=n: n in re.sub(r"\s+", "", t).lower()))
@@ -106,10 +107,10 @@ def clean(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
 
-def run(cfg: dict, seen: dict) -> tuple[list[dict], list[str], dict]:
-    """→ (새로 맞은 공고, 실패한 사이트 메시지, 갱신된 seen)"""
+def run(cfg: dict, seen: dict) -> tuple[list[dict], list[str], dict, list[tuple[str, int]]]:
+    """→ (새로 맞은 공고, 실패한 사이트 메시지, 갱신된 seen, 확인한 사이트별 공고 수)"""
     match = matcher(cfg["keywords"])
-    new, errors, seen = [], [], {k: list(v) for k, v in seen.items()}
+    new, errors, checked, seen = [], [], [], {k: list(v) for k, v in seen.items()}
     for src in cfg["sources"]:
         name = src["name"]
         try:
@@ -126,11 +127,12 @@ def run(cfg: dict, seen: dict) -> tuple[list[dict], list[str], dict]:
                 new.append({**it, "source": name, "keywords": kws})
                 old.add(it["title"])
         seen[name] = sorted(old)
+        checked.append((name, len(items)))
         print(f"[{name}] {len(items)}건 확인", file=sys.stderr)
-    return new, errors, seen
+    return new, errors, seen, checked
 
 
-def render(new: list[dict], errors: list[str]) -> tuple[str, str]:
+def render(new: list[dict], errors: list[str], checked: list[tuple[str, int]]) -> tuple[str, str]:
     """→ (text, html) 메일 본문"""
     txt, h = [], []
     if new:
@@ -148,6 +150,12 @@ def render(new: list[dict], errors: list[str]) -> tuple[str, str]:
             txt.append(f"- {e}")
             h.append(f"<li>{html.escape(e)}</li>")
         h.append("</ul>")
+    txt.append(f"\n확인한 사이트 {len(checked)}곳 (게시판 최근 공고 수)")
+    h.append(f"<h4>확인한 사이트 {len(checked)}곳 <small>(게시판 최근 공고 수)</small></h4><ul>")
+    for name, n in checked:
+        txt.append(f"- {name}: {n}건")
+        h.append(f"<li>{html.escape(name)}: {n}건</li>")
+    h.append("</ul>")
     return "\n".join(txt), "\n".join(h)
 
 
@@ -159,9 +167,9 @@ def main() -> int:
 
     cfg = yaml.safe_load(Path(a.config).read_text())
     seen = json.loads(STATE.read_text()) if STATE.exists() else {}
-    new, errors, seen = run(cfg, seen)
-    text, body = render(new, errors)
-    print(text or "새 공고 없음, 실패 없음")
+    new, errors, seen, checked = run(cfg, seen)
+    text, body = render(new, errors, checked)
+    print(text if new or errors else "새 공고 없음, 실패 없음\n" + text)
     if a.dry_run:
         return 0
     if new or errors:
