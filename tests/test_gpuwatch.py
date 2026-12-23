@@ -96,6 +96,6 @@ def test_inspect_rereads_weekly(monkeypatch):
     it = {"title": "t", "link": "https://s.kr/v", "inspected": today.isoformat()}
     g.inspect(it, {"url": "https://s.kr/list"})
     assert calls == []                                       # 오늘 읽었으면 건너뜀
-    it["inspected"] = (today - dt.timedelta(days=7)).isoformat()
+    it["inspected"] = (today - dt.timedelta(days=g.REINSPECT_DAYS)).isoformat()
     g.inspect(it, {"url": "https://s.kr/list"})
-    assert calls == ["https://s.kr/v"] and it["inspected"] == today.isoformat()   # 7일 지나면 다시 읽음
+    assert calls == ["https://s.kr/v"] and it["inspected"] == today.isoformat()   # 하루 지나면 다시 읽음

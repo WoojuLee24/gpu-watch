@@ -120,3 +120,4 @@ mail:
   smtp_port: 587
   smtp_user: dnwn24.etri@gmail.com
   subject_prefix: "[gpu-watch]"
+  send_when_no_news: true     # 새 공고가 없어도 매일 현황 메일 발송

@@ -165,7 +165,7 @@ def clean(s: str) -> str:
 
 
 # ---------------------------------------------------------------- 공고문 읽기 (진행 중·예정만)
-REINSPECT_DAYS = 7
+REINSPECT_DAYS = 1  # 매일 메일을 보내므로 진행 중 공고는 매일 다시 읽는다
 FILE_EXT = re.compile(r"\.(pdf|hwpx|hwp)\b", re.I)
 GPU_MODEL = re.compile(r"(?<![A-Za-z])(G[BH][123]00|[HB][12]00|B300|A100|A6000|L40S?|RTX ?\w+|MI\d{3}X?|Gaudi ?\d?|RNGD|ATOM|NPU)(?![a-z])")
 HEADING = re.compile(r"^\d+\.\s*\S.{0,25}$")  # "6. 공고기간 및 제출방법" 같은 소제목
@@ -264,7 +264,7 @@ def extract(text: str, title: str = "") -> dict[str, list[str]]:
 
 def inspect(item: dict, src: dict) -> None:
     """상세 페이지 + 첨부 공고문을 읽어 item['info'], item['files'] 를 채우고, 기간을 모르면 채운다.
-    진행 중인 동안 7일마다 다시 읽는다 (정정 공고 대응)."""
+    진행 중인 동안 REINSPECT_DAYS 마다 다시 읽는다 (정정 공고 대응)."""
     last = item.get("inspected")
     if (last and (dt.date.today() - dt.date.fromisoformat(last)).days < REINSPECT_DAYS) or item["link"] == src["url"]:
         return
@@ -481,8 +481,8 @@ def main() -> int:
     print(text)
     if a.dry_run:
         return 0
-    if new or errors:
-        m = cfg["mail"]
+    m = cfg["mail"]
+    if new or errors or m.get("send_when_no_news"):
         subj = f"{m.get('subject_prefix', '[gpu-watch]')} 새 공고 {len(new)}건" + (f", 확인 실패 {len(errors)}곳" if errors else "")
         mailer.send(subj, body, text, mailer.settings(m))
     SEEN.parent.mkdir(exist_ok=True)  # 메일 성공 뒤에만 저장 → 실패 시 다음 번에 다시 보냄
