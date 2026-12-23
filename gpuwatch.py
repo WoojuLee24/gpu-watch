@@ -275,6 +275,7 @@ def inspect(item: dict, src: dict) -> None:
         page = (get(dp["url"], src, {k: v.format(id=item.get("id")) for k, v in dp["data"].items()}, post=True)
                 if dp else get(item["link"], src)).text
         texts.append(BeautifulSoup(page, "html.parser").get_text("\n"))  # 줄 단위 유지 (extract 가 줄로 찾는다)
+        item["docs_read"] += 1  # 상세 본문도 공고문으로 센다
         for name, url, data in attachments(page, item["link"], src.get("file_post")):
             item["files"].append([name, item["link"] if data else url])  # POST 파일은 메일엔 상세 페이지 링크
             try:
