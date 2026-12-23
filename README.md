@@ -2,8 +2,8 @@
 
 > **재개 메모** (2026-12-23)
 > - 지금: 10개 기관 12개 게시판 감시 스크립트 완성, 기업마당 빼고 11곳 수집 확인, 테스트 4개 통과
-> - 다음: (저장소 올림 github.com/WoojuLee24/gpu-watch, 비공개) Secrets(SMTP_PASS, BIZINFO_KEY) 등록 → Actions 수동 실행으로 해외 서버 접속 확인
-> - 막힘: 기업마당 인증키 신청 (사용자)
+> - 다음: Actions 실행 확인 (SMTP_PASS 등록 완료, 기업마당은 주석 처리)
+> - 막힘: GitHub 결제 문제로 비공개 저장소 Actions 안 돎 (공개 전환 여부 사용자 결정)
 
 GPU 지원 사업 공고를 매일 09:00(KST) 확인해서, 새 공고가 있으면 메일로 보낸다.
 GitHub Actions 에서 돌아서 PC·Claude 가 꺼져 있어도 된다.

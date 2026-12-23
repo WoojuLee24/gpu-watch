@@ -31,13 +31,14 @@ sources:
     title_key: title
     link: https://aiinfrahub.kr/project/{id}
 
-  - name: 기업마당
-    kind: json
-    url: https://www.bizinfo.go.kr/uss/rss/bizinfoApi.do
-    params: {crtfcKey: "${BIZINFO_KEY}", dataType: json, searchCnt: 500}
-    list_key: jsonArray
-    title_key: pblancNm
-    link_key: pblancUrl
+  # 기업마당: 지역 사업(부산·울산 등)만 추가로 잡힘. 인증키(BIZINFO_KEY) 받으면 아래 주석을 푼다
+#  - name: 기업마당
+#    kind: json
+#    url: https://www.bizinfo.go.kr/uss/rss/bizinfoApi.do
+#    params: {crtfcKey: "${BIZINFO_KEY}", dataType: json, searchCnt: 500}
+#    list_key: jsonArray
+#    title_key: pblancNm
+#    link_key: pblancUrl
 
   - name: 정보통신산업진흥원(NIPA) 사업공고
     kind: html
