@@ -81,5 +81,21 @@ def test_attachments_href_and_onclick():
             '<a href="javascript:void(0)" data-filename="공고문.hwp" onclick="D.fn.file.download(&#39;/api/attach/15?fileName=&#39; + x)">공고문.hwp</a>'
             '<a href="/x.zip">신청서.zip</a>')
     assert g.attachments(page, "https://s.kr/view") == [
-        ("[공고문] 모집 공고문.pdf", "https://s.kr/mod/down.php?f=1"),
-        ("공고문.hwp", "https://s.kr/api/attach/15?fileName=%EA%B3%B5%EA%B3%A0%EB%AC%B8.hwp")]
+        ("[공고문] 모집 공고문.pdf", "https://s.kr/mod/down.php?f=1", None),
+        ("공고문.hwp", "https://s.kr/api/attach/15?fileName=%EA%B3%B5%EA%B3%A0%EB%AC%B8.hwp", None)]
+    ksc = '<a href="#a" class="file-download" data-path="p/2026/" data-name="(붙임1) 공고.pdf" data-tname="U1.pdf">(붙임1) 공고</a>'
+    fp = {"url": "https://k.kr/file/download", "fields": {"path": "data-path", "name": "data-name", "tname": "data-tname"}}
+    assert g.attachments(ksc, "https://k.kr/v", fp) == [
+        ("(붙임1) 공고.pdf", "https://k.kr/file/download", {"path": "p/2026/", "name": "(붙임1) 공고.pdf", "tname": "U1.pdf"})]
+
+
+def test_inspect_rereads_weekly(monkeypatch):
+    calls = []
+    monkeypatch.setattr(g, "get", lambda *a, **k: calls.append(a[0]) or (_ for _ in ()).throw(OSError("x")))
+    today = dt.date.today()
+    it = {"title": "t", "link": "https://s.kr/v", "inspected": today.isoformat()}
+    g.inspect(it, {"url": "https://s.kr/list"})
+    assert calls == []                                       # 오늘 읽었으면 건너뜀
+    it["inspected"] = (today - dt.timedelta(days=7)).isoformat()
+    g.inspect(it, {"url": "https://s.kr/list"})
+    assert calls == ["https://s.kr/v"] and it["inspected"] == today.isoformat()   # 7일 지나면 다시 읽음

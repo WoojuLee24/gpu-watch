@@ -103,12 +103,13 @@ def ca_bundle(extra: str) -> str:
     return f.name
 
 
-def get(url: str, src: dict, params=None, post=False) -> requests.Response:
+def get(url: str, src: dict, params=None, post=False, referer: str | None = None) -> requests.Response:
     verify = ca_bundle(src["ca_extra"]) if src.get("ca_extra") else True
+    headers = {**UA, "Referer": referer} if referer else UA  # KISTI 첨부는 Referer 없으면 막는다
     if post:
-        r = requests.post(url, data=params, headers=UA, timeout=40, verify=verify)
+        r = requests.post(url, data=params, headers=headers, timeout=40, verify=verify)
     else:
-        r = requests.get(url, params=params, headers=UA, timeout=40, verify=verify)
+        r = requests.get(url, params=params, headers=headers, timeout=40, verify=verify)
     r.raise_for_status()
     if not r.encoding or r.encoding.lower() == "iso-8859-1":
         r.encoding = r.apparent_encoding
@@ -152,7 +153,8 @@ def parse_html(text: str, src: dict) -> list[dict]:
         days = [_iso(*d) for d in DAY.findall(row)]
         posted = next((d for d in days if d not in (start, end)), None)
         closed = bool(re.search(r"(?<!\S)(종료|마감|접수마감)(?!\S)", row.replace(title, "")))  # NST '종료' 칸
-        out.append({"title": title, "link": link, "start": start, "end": end, "posted": posted, "closed": closed})
+        out.append({"title": title, "link": link, "start": start, "end": end, "posted": posted, "closed": closed,
+                    "id": m.group(1) if src.get("id_re") and m else None})
     return out
 
 
@@ -163,27 +165,34 @@ def clean(s: str) -> str:
 
 
 # ---------------------------------------------------------------- 공고문 읽기 (진행 중·예정만)
+REINSPECT_DAYS = 7
 FILE_EXT = re.compile(r"\.(pdf|hwpx|hwp)\b", re.I)
-GPU_MODEL = re.compile(r"(?<![A-Za-z])(GB?[123]00|[HB][12]00|B300|A100|A6000|L40S?|RTX ?\w+|MI\d{3}X?|Gaudi ?\d?|RNGD|ATOM|NPU)(?![a-z])")
+GPU_MODEL = re.compile(r"(?<![A-Za-z])(G[BH][123]00|[HB][12]00|B300|A100|A6000|L40S?|RTX ?\w+|MI\d{3}X?|Gaudi ?\d?|RNGD|ATOM|NPU)(?![a-z])")
 HEADING = re.compile(r"^\d+\.\s*\S.{0,25}$")  # "6. 공고기간 및 제출방법" 같은 소제목
 BULLET = re.compile(r"^([ㅇo○●◦□■▪※\-\*·①-⑳]|\d+[.)]|[가-하][.)])\s*")  # 새 항목 시작
 FIELDS = {  # 항목 → (찾는 줄, 빼는 줄)
     "접수 기간": (r"(접수|신청|모집|공모|공고)\s*(기간|마감|일정)", None),
-    "사용 기간": (r"(사용|이용|지원|활용|베타|협약|서비스|제공)\s*기간", r"(접수|신청|모집|공모|공고)\s*기간"),
-    "GPU 종류·규모": (GPU_MODEL.pattern + r"|지원\s*규모|\d+\s*(장|노드|서버)\s*(내외|이내|까지)|(최소|최대)\s*\d+\s*(장|노드|서버)|1\s*서버\s*=", None),
+    "사용 기간": (r"(사용|이용|지원|활용|베타|협약|서비스|제공|사업)\s*기간|최대\s*\d+\s*(개월|년)", r"(접수|신청|모집|공모|공고)\s*기간|유효기간"),
+    "GPU 종류·규모": (GPU_MODEL.pattern + r"|지원\s*규모|\d+\s*(장|노드|서버)\s*(내외|이내|까지)|(최소|최대)\s*\d+\s*(장|노드|서버)|1\s*서버\s*=|구좌|노드\s*시간|노드당", None),
     "중복 지원": (r"중복", r"중복\s*가능\)|중복할인"),
 }
 
 
-def attachments(page: str, page_url: str) -> list[tuple[str, str]]:
-    """상세 페이지 → [(파일 이름, 주소)] 공고문(pdf·hwp·hwpx)만. href 또는 onclick 안의 경로를 쓴다."""
+def attachments(page: str, page_url: str, file_post: dict | None = None) -> list[tuple[str, str, dict | None]]:
+    """상세 페이지 → [(파일 이름, 주소, POST 값)] 공고문(pdf·hwp·hwpx)만.
+    주소는 href 또는 onclick 안의 경로. file_post 가 있으면 a 태그의 data-* 값을 POST 로 보낸다 (KISTI)."""
     out = []
     for a in BeautifulSoup(page, "html.parser").find_all("a"):
-        name = clean(a.get("data-filename") or a.get_text(" "))
+        name = clean(a.get("data-filename") or a.get("data-name") or a.get_text(" "))
         m = FILE_EXT.search(name)
         if not m:
             continue
         name = name[:m.end()]
+        if file_post:
+            data = {k: a.get(attr) for k, attr in file_post["fields"].items()}
+            if all(data.values()):
+                out.append((name, file_post["url"], data))
+            continue
         href = a.get("href") or ""
         if not href or href.startswith(("javascript", "#")):
             p = re.search(r"'(/[^']+)'", html.unescape(a.get("onclick") or ""))
@@ -191,8 +200,8 @@ def attachments(page: str, page_url: str) -> list[tuple[str, str]]:
                 continue
             href = p.group(1) + (requests.utils.quote(name) if p.group(1).endswith("=") else "")
         url = urljoin(page_url, href)
-        if url not in [u for _, u in out]:
-            out.append((name, url))
+        if url not in [u for _, u, _ in out]:
+            out.append((name, url, None))
     return out[:4]
 
 
@@ -246,7 +255,7 @@ def extract(text: str, title: str = "") -> dict[str, list[str]]:
                 if nxt and len(l) < 120 and not re.search(r"[다음함\)\.]$", l) and not BULLET.match(nxt):  # 끊긴 문장만 잇는다
                     l += " " + nxt
                 l = l[:160]
-                if l not in got:
+                if not any(l in g_ for g_ in got):  # 앞 줄에 이미 들어간 문장은 뺀다
                     got.append(l)
         got.sort(key=lambda l: not RANGE.search(l))  # 날짜 범위 있는 줄 먼저
         info[field] = got[:3]
@@ -254,29 +263,36 @@ def extract(text: str, title: str = "") -> dict[str, list[str]]:
 
 
 def inspect(item: dict, src: dict) -> None:
-    """상세 페이지 + 첨부 공고문을 한 번 읽어 item['info'], item['files'] 를 채우고, 기간을 모르면 채운다.
-    shortcut: 공고문이 나중에 바뀌어도 다시 안 읽는다. 정정 공고가 잦으면 inspected 날짜로 재확인."""
-    if item.get("inspected") or item["link"] == src["url"]:
+    """상세 페이지 + 첨부 공고문을 읽어 item['info'], item['files'] 를 채우고, 기간을 모르면 채운다.
+    진행 중인 동안 7일마다 다시 읽는다 (정정 공고 대응)."""
+    last = item.get("inspected")
+    if (last and (dt.date.today() - dt.date.fromisoformat(last)).days < REINSPECT_DAYS) or item["link"] == src["url"]:
         return
     item["inspected"] = dt.date.today().isoformat()
-    texts, item["files"] = [], []
+    texts, item["files"], item["docs_read"] = [], [], 0
     try:
-        page = get(item["link"], src).text
+        dp = src.get("detail_post")  # 상세가 POST 로만 열리는 사이트 (KISTI)
+        page = (get(dp["url"], src, {k: v.format(id=item.get("id")) for k, v in dp["data"].items()}, post=True)
+                if dp else get(item["link"], src)).text
         texts.append(BeautifulSoup(page, "html.parser").get_text("\n"))  # 줄 단위 유지 (extract 가 줄로 찾는다)
-        for name, url in attachments(page, item["link"]):
-            item["files"].append([name, url])
+        for name, url, data in attachments(page, item["link"], src.get("file_post")):
+            item["files"].append([name, item["link"] if data else url])  # POST 파일은 메일엔 상세 페이지 링크
             try:
-                r = get(url, src)
-                if len(r.content) < 30_000_000:
+                r = get(url, src, data, post=bool(data), referer=dp["url"] if dp else item["link"])
+                if r.content[:5] in (b"%PDF-",) or r.content[:2] == b"PK" or r.content[:4] == b"\xd0\xcf\x11\xe0":  # 파일 아닌 오류 페이지는 버림
                     texts.append(doc_text(r.content, name))
+                    item["docs_read"] = item.get("docs_read", 0) + 1
             except Exception as e:  # 파일 하나 실패해도 나머지로
                 print(f"  첨부 실패 {name}: {e}", file=sys.stderr)
     except Exception as e:
         print(f"  상세 실패 {item['link']}: {e}", file=sys.stderr)
     text = "\n".join(texts)
     item["info"] = extract(text, item["title"])
-    if not item.get("end"):
-        item["start"], item["end"] = find_period(text)
+    item["models"] = list(dict.fromkeys(m.upper().replace(" ", "") for m in GPU_MODEL.findall(text)))  # 공고문 전체에서
+    if not item.get("end") or item.get("end_from_doc"):  # 목록에 기간이 있으면 목록 값을 믿는다
+        start, end = find_period(text)
+        if end:
+            item["start"], item["end"], item["end_from_doc"] = start, end, True
 
 
 # ---------------------------------------------------------------- 상태
@@ -368,9 +384,8 @@ def table(items: list[dict], new: set[str], today: dt.date) -> str:
 
 
 def models(item: dict) -> str:
-    """공고문에 나온 GPU 기종 → 'B300, H100'"""
-    found = GPU_MODEL.findall(" ".join(sum((item.get("info") or {}).values(), [])))
-    return ", ".join(dict.fromkeys(m.upper().replace(" ", "") for m in found))
+    """공고문 전체에 나온 가속기 기종 → 'B300, H100'"""
+    return ", ".join(item.get("models") or [])
 
 
 def details(items: list[dict], new: set[str]) -> str:
@@ -385,7 +400,7 @@ def details(items: list[dict], new: set[str]) -> str:
             f'<tr><th style="width:110px">{f}</th><td>{head.get(f, "")}'
             + ("<br>" if head.get(f) and info.get(f) else "")
             + ("<br>".join(f'<span class="muted">{esc(l)}</span>' for l in info.get(f, []))
-               or ('' if head.get(f) else '<span class="muted">공고문에서 못 찾음 — 첨부 확인</span>'))
+               or ('' if head.get(f) else f'<span class="muted">{"공고문에 언급 없음" if it.get("docs_read") else "공고문을 못 읽음 — 첨부 확인"}</span>'))
             + "</td></tr>" for f in FIELDS)
         fl = " · ".join(f'<a href="{esc(u)}">{esc(n)}</a>' for n, u in files) or '<span class="muted">첨부 없음</span>'
         out.append(f'<h3 style="font-size:14px;margin:16px 0 4px">{badge}<a href="{esc(it["link"])}">{esc(it["title"])}</a>'
@@ -437,7 +452,7 @@ def build_text(now: dt.datetime, catalog: dict, new: set[str], errors: list[str]
     for x in live:
         t.append(f"\n■ {x['title']}")
         for f in FIELDS:
-            t += [f"  [{f}] {l}" for l in (x.get("info") or {}).get(f, [])] or [f"  [{f}] 공고문에서 못 찾음"]
+            t += [f"  [{f}] {l}" for l in (x.get("info") or {}).get(f, [])] or [f"  [{f}] " + ("공고문에 언급 없음" if x.get("docs_read") else "공고문을 못 읽음 — 첨부 확인")]
     t += [f"\n종료 (최근 {len(done)})"] + [line(x) for x in done]
     t += [f"\n확인한 사이트 {len(checked)}곳: " + ", ".join(f"{n} {c}건" for n, c in checked)]
     t += ["\n확인 실패: " + "; ".join(errors)] if errors else []

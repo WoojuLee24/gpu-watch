@@ -56,6 +56,8 @@ sources:
     title: td.text-left
     id_re: 'data-key="(\d+)"'
     link: https://www.ksc.re.kr/notice/gjsh/gjsh/view?gjshkey={id}
+    detail_post: {url: https://www.ksc.re.kr/notice/gjsh/gjsh/view, data: {gjshkey: "{id}"}}   # 상세는 POST 로만 열림
+    file_post: {url: https://www.ksc.re.kr/file/download, fields: {path: data-path, name: data-name, tname: data-tname}}
 
   - name: 인공지능산업융합사업단(AICA) 사업공고
     kind: html
