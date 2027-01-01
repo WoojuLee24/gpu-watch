@@ -268,15 +268,15 @@
    "컴퓨팅자원",
    "AI컴퓨팅"
   ],
-  "inspected": "2026-12-31",
+  "inspected": "2027-01-01",
   "files": [
    [
     "붙임 1. 2027년 AI컴퓨팅자원 운영기관 모집 공고.hwpx",
-    "https://www.nipa.kr/comm/getFile?srvcId=BBSTY1&upperNo=wXdickjsuCgfLKHyz1SKpA==&fileTy=ATTACH&fileNo=O8aERClMqeBXUTxJpE44pQ=="
+    "https://www.nipa.kr/comm/getFile?srvcId=BBSTY1&upperNo=IjHitl4JN0hX^NAJd^9rWA==&fileTy=ATTACH&fileNo=GK1dCIwSLNf*2XfoMKEEZw=="
    ],
    [
     "붙임 2. 2027년 AI컴퓨팅자원 운영기관 공모안내서.hwpx",
-    "https://www.nipa.kr/comm/getFile?srvcId=BBSTY1&upperNo=Xv3ra*WNTjDYG3bW9t3Cow==&fileTy=ATTACH&fileNo=DL^Ijk56Knl2HMWhdeVXAA=="
+    "https://www.nipa.kr/comm/getFile?srvcId=BBSTY1&upperNo=kao^xk9GH*DRad9yb50TyA==&fileTy=ATTACH&fileNo=tjvySTkr7S6eC4DjgKW9tA=="
    ]
   ],
   "docs_read": 3,
@@ -309,7 +309,7 @@
    "컴퓨팅자원",
    "AI컴퓨팅"
   ],
-  "inspected": "2026-12-31",
+  "inspected": "2027-01-01",
   "files": [
    [
     "붙임 1. 2027년 AI컴퓨팅자원 운영기관 모집 공고.hwpx",
@@ -344,6 +344,191 @@
    ]
   },
   "models": [],
+  "end_from_doc": true
+ },
+ "국가 AI컴퓨팅자원 지원포털|「2027년 AI컴퓨팅 자원 운용지원 사업」 GPU 사용자 모집(27-1차) 공고": {
+  "title": "「2027년 AI컴퓨팅 자원 운용지원 사업」 GPU 사용자 모집(27-1차) 공고",
+  "link": "https://aiinfrahub.kr/project/08",
+  "start": "2026-12-31",
+  "end": "2027-01-31",
+  "posted": "2026-12-31",
+  "closed": false,
+  "source": "국가 AI컴퓨팅자원 지원포털",
+  "keywords": [
+   "GPU",
+   "컴퓨팅자원",
+   "AI컴퓨팅"
+  ],
+  "inspected": "2027-01-01",
+  "files": [
+   [
+    "1. [공고문] 「2027년 AI 컴퓨팅 자원 운용지원 사업」 사용자 모집(27-1차).hwpx",
+    "https://aiinfrahub.kr/api/attach/2031?fileName=1.%20%5B%EA%B3%B5%EA%B3%A0%EB%AC%B8%5D%20%E3%80%8C2027%EB%85%84%20AI%20%EC%BB%B4%ED%93%A8%ED%8C%85%20%EC%9E%90%EC%9B%90%20%EC%9A%B4%EC%9A%A9%EC%A7%80%EC%9B%90%20%EC%82%AC%EC%97%85%E3%80%8D%20%EC%82%AC%EC%9A%A9%EC%9E%90%20%EB%AA%A8%EC%A7%91%2827-1%EC%B0%A8%29.hwpx"
+   ],
+   [
+    "2. [공모안내서] 「2027년 AI 컴퓨팅 자원 운용지원 사업」 사용자 모집(27-1차).hwpx",
+    "https://aiinfrahub.kr/api/attach/2032?fileName=2.%20%5B%EA%B3%B5%EB%AA%A8%EC%95%88%EB%82%B4%EC%84%9C%5D%20%E3%80%8C2027%EB%85%84%20AI%20%EC%BB%B4%ED%93%A8%ED%8C%85%20%EC%9E%90%EC%9B%90%20%EC%9A%B4%EC%9A%A9%EC%A7%80%EC%9B%90%20%EC%82%AC%EC%97%85%E3%80%8D%20%EC%82%AC%EC%9A%A9%EC%9E%90%20%EB%AA%A8%EC%A7%91%2827-1%EC%B0%A8%29.hwpx"
+   ],
+   [
+    "3. [사업수행계획서(양식)] 「2027년 AI 컴퓨팅 자원 운용지원 사업」 사용자 모집(27-1차).hwpx",
+    "https://aiinfrahub.kr/api/attach/2033?fileName=3.%20%5B%EC%82%AC%EC%97%85%EC%88%98%ED%96%89%EA%B3%84%ED%9A%8D%EC%84%9C%28%EC%96%91%EC%8B%9D%29%5D%20%E3%80%8C2027%EB%85%84%20AI%20%EC%BB%B4%ED%93%A8%ED%8C%85%20%EC%9E%90%EC%9B%90%20%EC%9A%B4%EC%9A%A9%EC%A7%80%EC%9B%90%20%EC%82%AC%EC%97%85%E3%80%8D%20%EC%82%AC%EC%9A%A9%EC%9E%90%20%EB%AA%A8%EC%A7%91%2827-1%EC%B0%A8%29.hwpx"
+   ],
+   [
+    "4. [제출서류(양식)] 「2027년 AI 컴퓨팅 자원 운용지원 사업」 사용자 모집(27-1차).hwpx",
+    "https://aiinfrahub.kr/api/attach/2034?fileName=4.%20%5B%EC%A0%9C%EC%B6%9C%EC%84%9C%EB%A5%98%28%EC%96%91%EC%8B%9D%29%5D%20%E3%80%8C2027%EB%85%84%20AI%20%EC%BB%B4%ED%93%A8%ED%8C%85%20%EC%9E%90%EC%9B%90%20%EC%9A%B4%EC%9A%A9%EC%A7%80%EC%9B%90%20%EC%82%AC%EC%97%85%E3%80%8D%20%EC%82%AC%EC%9A%A9%EC%9E%90%20%EB%AA%A8%EC%A7%91%2827-1%EC%B0%A8%29.hwpx"
+   ]
+  ],
+  "docs_read": 5,
+  "info": {
+   "접수 기간": [
+    "ㅇ (공고기간) ’26. 12. 31.(목) ~ ’27. 1. 31.(일) 15:00까지",
+    "* 원활한 접수를 위해 가급적 접수마감 3~4일 전까지 접수완료 요망"
+   ],
+   "사용 기간": [
+    "협약체결일~3개월 초과, 최대 1년 B300 서버 2대(16장)~서버 16대(128장)",
+    "협약체결일~최대 3개월 이내 지원 B200 서버 1대(8장)~서버 32대(256장)",
+    "※ 지원기간 내에서 1개월 단위로 산정하여 신청 가능, 고정할당 방식으로 운영"
+   ],
+   "GPU 종류·규모": [
+    "□ (총 지원규모) ※ 장기과제, 단기과제 2트랙 선정·지원",
+    "ㅇ 장기과제 트랙 : B300 서버 93대(744장) 이내",
+    "ㅇ 단기과제 트랙 : B200 서버 150대(1,200장), H200 서버 141대(1,128장) 이내"
+   ],
+   "중복 지원": [
+    "※ 단기과제의 경우 자부담 50% 할인(청년기업 할인 중복 미적용, 중견기업은 제외)",
+    "ㅇ (중복지원 제외) 협약체결일 기준으로 아래 요건 해당 시 지원 불가",
+    "※ 신청자격 등 자가점검표, GPU 자원 이용 및 준수사항 서약서 등을 통해 중복지원 여부 확인"
+   ]
+  },
+  "models": [
+   "B300",
+   "B200",
+   "H200",
+   "NPU"
+  ]
+ },
+ "정보통신산업진흥원(NIPA) 사업공고|「2027년 AI컴퓨팅 자원 운용지원 사업」 GPU 사용자 모집(27-1차) 공고": {
+  "title": "「2027년 AI컴퓨팅 자원 운용지원 사업」 GPU 사용자 모집(27-1차) 공고",
+  "link": "https://www.nipa.kr/home/2-2/17075",
+  "start": "2026-12-31",
+  "end": "2027-01-31",
+  "posted": null,
+  "closed": false,
+  "id": null,
+  "source": "정보통신산업진흥원(NIPA) 사업공고",
+  "keywords": [
+   "GPU",
+   "컴퓨팅자원",
+   "AI컴퓨팅"
+  ],
+  "inspected": "2027-01-01",
+  "files": [
+   [
+    "1. [공고문] 「2027년 AI 컴퓨팅 자원 운용지원 사업」 사용자 모집(27-1차).hwpx",
+    "https://www.nipa.kr/comm/getFile?srvcId=BBSTY1&upperNo=BKZhVg6GopuRQsXSs180VA==&fileTy=ATTACH&fileNo=g3jZHFa5XJqCNhQ*ccwSQA=="
+   ],
+   [
+    "2. [공모안내서] 「2027년 AI 컴퓨팅 자원 운용지원 사업」 사용자 모집(27-1차).hwpx",
+    "https://www.nipa.kr/comm/getFile?srvcId=BBSTY1&upperNo=QO5ErN^OxneWHdmUnGO6eA==&fileTy=ATTACH&fileNo=v0aSX72R7m^M2nIDE9^u7g=="
+   ],
+   [
+    "3. [사업수행계획서(양식)] 「2027년 AI 컴퓨팅 자원 운용지원 사업」 사용자 모집(27-1차).hwpx",
+    "https://www.nipa.kr/comm/getFile?srvcId=BBSTY1&upperNo=hygUvW3Jz4ujSsfbMOu3Yg==&fileTy=ATTACH&fileNo=k6nUqr1nNdsBx2AACN52lA=="
+   ],
+   [
+    "4. [제출서류(양식)] 「2027년 AI 컴퓨팅 자원 운용지원 사업」 사용자 모집(27-1차).hwpx",
+    "https://www.nipa.kr/comm/getFile?srvcId=BBSTY1&upperNo=ahNM10jx3ieQ*x0E9P5eQQ==&fileTy=ATTACH&fileNo=geajvsrw1DdsBHcjwaW*iA=="
+   ]
+  ],
+  "docs_read": 5,
+  "info": {
+   "접수 기간": [
+    "ㅇ (공고기간) ’26. 12. 31.(목) ~ ’27. 1. 31.(일) 15:00까지",
+    "* 원활한 접수를 위해 가급적 접수마감 3~4일 전까지 접수완료 요망"
+   ],
+   "사용 기간": [
+    "협약체결일~3개월 초과, 최대 1년 B300 서버 2대(16장)~서버 16대(128장)",
+    "협약체결일~최대 3개월 이내 지원 B200 서버 1대(8장)~서버 32대(256장)",
+    "※ 지원기간 내에서 1개월 단위로 산정하여 신청 가능, 고정할당 방식으로 운영"
+   ],
+   "GPU 종류·규모": [
+    "□ (총 지원규모) ※ 장기과제, 단기과제 2트랙 선정·지원",
+    "ㅇ 장기과제 트랙 : B300 서버 93대(744장) 이내",
+    "ㅇ 단기과제 트랙 : B200 서버 150대(1,200장), H200 서버 141대(1,128장) 이내"
+   ],
+   "중복 지원": [
+    "※ 단기과제의 경우 자부담 50% 할인(청년기업 할인 중복 미적용, 중견기업은 제외)",
+    "ㅇ (중복지원 제외) 협약체결일 기준으로 아래 요건 해당 시 지원 불가",
+    "※ 신청자격 등 자가점검표, GPU 자원 이용 및 준수사항 서약서 등을 통해 중복지원 여부 확인"
+   ]
+  },
+  "models": [
+   "B300",
+   "B200",
+   "H200",
+   "NPU"
+  ]
+ },
+ "과학기술정보통신부 사업공고|「2027년 AI컴퓨팅 자원 운용지원 사업」 GPU 사용자 모집(27-1차)": {
+  "title": "「2027년 AI컴퓨팅 자원 운용지원 사업」 GPU 사용자 모집(27-1차)",
+  "link": "https://www.msit.go.kr/bbs/view.do?sCode=user&mId=311&mPid=121&bbsSeqNo=100&nttSeqNo=3186945",
+  "start": "2026-12-31",
+  "end": "2027-01-31",
+  "posted": null,
+  "closed": false,
+  "id": null,
+  "source": "과학기술정보통신부 사업공고",
+  "keywords": [
+   "GPU",
+   "컴퓨팅자원",
+   "AI컴퓨팅"
+  ],
+  "inspected": "2027-01-01",
+  "files": [
+   [
+    "1. [공고문] 「AI 컴퓨팅 자원 운용지원 사업」 사용자 모집(27-1차).hwpx",
+    "https://www.msit.go.kr/ssm/file/fileDown.do?atchFileNo=56146&fileOrd=1"
+   ],
+   [
+    "1. [공고문] 「AI 컴퓨팅 자원 운용지원 사업」 사용자 모집(27-1차).pdf",
+    "https://www.msit.go.kr/ssm/file/fileDown.do?atchFileNo=56146&fileOrd=2"
+   ],
+   [
+    "2. [공모안내서] 「AI 컴퓨팅 자원 운용지원 사업」 사용자 모집(27-1차).hwpx",
+    "https://www.msit.go.kr/ssm/file/fileDown.do?atchFileNo=56146&fileOrd=6"
+   ],
+   [
+    "2. [공모안내서] 「AI 컴퓨팅 자원 운용지원 사업」 사용자 모집(27-1차).pdf",
+    "https://www.msit.go.kr/ssm/file/fileDown.do?atchFileNo=56146&fileOrd=7"
+   ]
+  ],
+  "docs_read": 5,
+  "info": {
+   "접수 기간": [
+    "ㅇ (공고기간) ’26. 12. 31.(목) ~ ’27. 1. 31.(일) 15:00까지",
+    "* 원활한 접수를 위해 가급적 접수마감 3~4일 전까지 접수완료 요망"
+   ],
+   "사용 기간": [
+    "협약체결일~3개월 초과, 최대 1년 B300 서버 2대(16장)~서버 16대(128장)",
+    "협약체결일~최대 3개월 이내 지원 B200 서버 1대(8장)~서버 32대(256장)",
+    "※ 지원기간 내에서 1개월 단위로 산정하여 신청 가능, 고정할당 방식으로 운영"
+   ],
+   "GPU 종류·규모": [
+    "□ (총 지원규모) ※ 장기과제, 단기과제 2트랙 선정·지원",
+    "ㅇ 장기과제 트랙 : B300 서버 93대(744장) 이내",
+    "ㅇ 단기과제 트랙 : B200 서버 150대(1,200장), H200 서버 141대(1,128장) 이내"
+   ],
+   "중복 지원": [
+    "※ 단기과제의 경우 자부담 50% 할인(청년기업 할인 중복 미적용, 중견기업은 제외)",
+    "ㅇ (중복지원 제외) 협약체결일 기준으로 아래 요건 해당 시 지원 불가",
+    "※ 신청자격 등 자가점검표, GPU 자원 이용 및 준수사항 서약서 등을 통해 중복지원 여부 확인"
+   ]
+  },
+  "models": [
+   "B300",
+   "B200",
+   "H200"
+  ],
   "end_from_doc": true
  }
 }
